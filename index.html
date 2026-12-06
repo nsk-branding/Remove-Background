@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quitar fondo · Multi-formato (WebP, PNG, JPG, GIF…)</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪄</text></svg>">
+<title>Quitar fondo · Multi-formato</title>
+
+<!-- Favicon emoji -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234f46e5'/><text x='50' y='50' font-size='58' text-anchor='middle' dominant-baseline='central'>🪄</text></svg>">
+<meta name="theme-color" content="#4f46e5">
+
 <style>
   :root{
     --bg:#f6f7fb; --panel:#fff; --text:#111827; --muted:#6b7280;
@@ -101,17 +105,19 @@
     border-radius:6px;padding:2px 6px;font-size:.78rem;font-family:ui-monospace,monospace}
   .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .example{aspect-ratio:1;border-radius:10px;border:2px solid var(--border);
-    cursor:pointer;overflow:hidden;background:var(--bg);position:relative;transition:.15s}
+    cursor:pointer;overflow:hidden;background:var(--bg);position:relative;transition:.15s;padding:0}
   .example:hover{border-color:var(--accent);transform:translateY(-2px)}
-  .example canvas{width:100%;height:100%;object-fit:cover;max-height:none;box-shadow:none}
+  .example canvas{width:100%;height:100%;object-fit:cover;max-height:none;
+    box-shadow:none;border-radius:0}
   .example span{position:absolute;bottom:4px;left:4px;right:4px;text-align:center;
     font-size:.62rem;color:#fff;background:rgba(0,0,0,.55);padding:2px 4px;
-    border-radius:4px;backdrop-filter:blur(4px)}
+    border-radius:4px;backdrop-filter:blur(4px);pointer-events:none}
   #toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;
     gap:8px;z-index:100;pointer-events:none}
   .toast{background:var(--panel);border:1px solid var(--border);
     border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;
-    box-shadow:var(--shadow);font-size:.85rem;animation:slideIn .25s ease;min-width:220px}
+    box-shadow:var(--shadow);font-size:.85rem;animation:slideIn .25s ease;min-width:220px;
+    transition:opacity .3s}
   .toast.ok{border-left-color:var(--ok)}
   .toast.err{border-left-color:var(--danger)}
   @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
@@ -148,9 +154,7 @@
   <aside class="panel">
     <h2>Imagen</h2>
     <button class="btn" id="pickBtn">📁 Cargar imagen</button>
-    <input type="file" id="fileInput"
-      accept=".webp,.png,.jpg,.jpeg,.gif,.bmp,.avif,.ico,.svg,image/webp,image/png,image/jpeg,image/gif,image/bmp,image/avif,image/svg+xml,image/*"
-      class="hidden">
+    <input type="file" id="fileInput" accept="image/*" class="hidden">
     <div class="btn-row">
       <button class="btn secondary" id="resetBtn" disabled>↺ Reiniciar</button>
       <button class="btn secondary" id="clearBtn" disabled>✕ Vaciar</button>
@@ -168,7 +172,6 @@
     <div class="control">
       <label>Sensibilidad <small id="sensVal">20%</small></label>
       <input type="range" id="sens" min="0" max="100" value="20">
-      <small>Cuánta variación del color se elimina</small>
     </div>
     <div class="control">
       <label>Suavizado de bordes <small id="aaVal">1 px</small></label>
@@ -296,33 +299,17 @@ document.addEventListener('paste', e => {
   }
 });
 
-/* ================= FORMATOS SOPORTADOS ================= */
-// Lista de formatos que el navegador puede DECODIFICAR (cargar)
-function formatosEntradaSoportados() {
-  const tipos = ['image/webp','image/png','image/jpeg','image/gif',
-                 'image/bmp','image/avif','image/svg+xml','image/x-icon'];
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  return tipos.filter(t => {
-    try { return canvas.toDataURL(t).startsWith('data:' + t); }
-    catch { return false; }
-  });
-}
-
-// ¿El navegador puede EXPORTAR este formato desde canvas?
+/* ================= FORMATOS ================= */
 function puedeExportar(tipo) {
   const c = document.createElement('canvas');
   c.width = c.height = 1;
   try { return c.toDataURL(tipo).startsWith('data:' + tipo); }
   catch { return false; }
 }
-
 function extensionDe(tipo) {
-  return ({
-    'image/webp':'webp','image/png':'png','image/jpeg':'jpg',
+  return ({ 'image/webp':'webp','image/png':'png','image/jpeg':'jpg',
     'image/gif':'gif','image/bmp':'bmp','image/avif':'avif',
-    'image/svg+xml':'svg','image/x-icon':'ico',
-  })[tipo] || 'img';
+    'image/svg+xml':'svg','image/x-icon':'ico' })[tipo] || 'img';
 }
 
 /* ================= CARGAR ARCHIVO ================= */
@@ -332,7 +319,7 @@ function cargarArchivo(archivo) {
                    /\.(webp|png|jpe?g|gif|bmp|avif|svg|ico)$/i.test(archivo.name || '');
   if (!esImagen) { toast('El archivo no es una imagen', 'err'); return; }
 
-  state.tipoOriginal = archivo.type || 'image/' + extensionDe(archivo.type);
+  state.tipoOriginal = archivo.type || '';
   state.extensionOriginal = (archivo.name?.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
   state.nombre = archivo.name?.replace(/\.[^.]+$/, '') || 'imagen';
 
@@ -349,11 +336,10 @@ function cargarArchivo(archivo) {
     ['resetBtn','clearBtn','downloadBtn','copyBtn','pngBtn'].forEach(id =>
       $(id).disabled = false);
 
-    const fmt = (state.extensionOriginal || extensionDe(state.tipoOriginal)).toUpperCase();
+    const fmt = (state.extensionOriginal || extensionDe(state.tipoOriginal) || 'img').toUpperCase();
     $('imgInfo').textContent = `${img.naturalWidth}×${img.naturalHeight} · ${fmt}`;
     $('stDim').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
 
-    // Sugerir formato de salida según el de entrada
     const sel = $('formatSelect');
     if (state.tipoOriginal === 'image/png' && puedeExportar('image/png')) sel.value = 'image/png';
     else if (puedeExportar('image/webp')) sel.value = 'image/webp';
@@ -362,9 +348,11 @@ function cargarArchivo(archivo) {
     aplicarZoom(1);
     procesar();
     toast(`Imagen ${fmt} cargada ✔`, 'ok');
+    URL.revokeObjectURL(url);
   };
   img.onerror = () => {
-    toast('Este navegador no puede abrir ese formato (p. ej. HEIC). Prueba WebP/PNG/JPG.', 'err');
+    toast('Este navegador no puede abrir ese formato. Prueba WebP/PNG/JPG.', 'err');
+    URL.revokeObjectURL(url);
   };
   img.src = url;
 }
@@ -527,37 +515,188 @@ function procesar() {
   $('stRemoved').textContent = `${eliminados.toLocaleString()} (${pct}%)`;
 }
 
-/* ================= EXPORTAR (multi-formato) ================= */
+/* ================= REINICIAR / VACIAR ================= */
+$('resetBtn').addEventListener('click', () => {
+  state.sens = 20; $('sens').value = 20; $('sensVal').textContent = '20%';
+  state.aa = 1; $('aa').value = 1; $('aaVal').textContent = '1 px';
+  state.soloExterior = false; $('soloExterior').checked = false;
+  state.preview = false; $('preview').checked = false;
+  state.comparar = false; $('comparar').checked = false;
+  setColor('#ffffff');
+  aplicarZoom(1);
+  toast('Ajustes reiniciados', 'ok');
+});
+
+$('clearBtn').addEventListener('click', () => {
+  state.datosOriginales = null;
+  state.imagen = null;
+  state.nombre = 'imagen';
+  state.tipoOriginal = '';
+  state.extensionOriginal = '';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  canvas.width = canvas.height = 0;
+  dropzone.classList.remove('hidden');
+  canvasWrap.classList.add('hidden');
+  ['resetBtn','clearBtn','downloadBtn','copyBtn','pngBtn'].forEach(id =>
+    $(id).disabled = true);
+  $('imgInfo').textContent = 'Sin imagen';
+  $('stDim').textContent = '—';
+  $('stColor').textContent = '—';
+  $('stRemoved').textContent = '—';
+  $('stZoom').textContent = '100%';
+  toast('Lienzo vaciado', 'ok');
+});
+
+/* ================= EXPORTAR ================= */
 function exportarBlob(tipo, calidad=0.95) {
   return new Promise(resolve => {
-    // Si el navegador no soporta el tipo, cae a PNG
     const tipoReal = puedeExportar(tipo) ? tipo : 'image/png';
     canvas.toBlob(blob => resolve({ blob, tipoReal }), tipoReal, calidad);
   });
 }
 
-async function descargar() {
-  const tipo = $('formatSelect').value;
+async function descargar(tipoForzado) {
+  const tipo = tipoForzado || $('formatSelect').value;
   const { blob, tipoReal } = await exportarBlob(tipo);
   if (!blob) { toast('No se pudo generar el archivo', 'err'); return; }
-  if (tipoReal !== tipo) toast(`Formato no soportado, usando PNG`, 'err');
+  if (tipoForzado !== 'image/png' && tipoReal !== tipo) toast('Formato no soportado, usando PNG', 'err');
   const ext = extensionDe(tipoReal);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `${state.nombre}-sin-fondo.${ext}`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   URL.revokeObjectURL(a.href);
   toast(`Descargado como .${ext} ✔`, 'ok');
 }
-$('downloadBtn').addEventListener('click', descargar);
-
-$('pngBtn').addEventListener('click', async () => {
-  const { blob } = await exportarBlob('image/png');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${state.nombre}-sin-fondo.png`;
-  a.click(); URL.revokeObjectURL(a.href);
-  toast('Descargado como PNG ✔', 'ok');
-});
+$('downloadBtn').addEventListener('click', () => descargar());
+$('pngBtn').addEventListener('click', () => descargar('image/png'));
 
 $('copyBtn').addEventListener('click', async () => {
+  try {
+    const { blob } = await exportarBlob('image/png');
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast('Imagen copiada al portapapeles ✔', 'ok');
+    } else {
+      toast('Tu navegador no permite copiar imágenes. Usa Descargar.', 'err');
+    }
+  } catch (err) {
+    toast('No se pudo copiar: ' + err.message, 'err');
+  }
+});
+
+/* ================= EJEMPLOS PRECARGADOS ================= */
+/* Generamos imágenes de ejemplo proceduralmente para no depender de red. */
+const ejemplos = [
+  { nombre:'Círculo rojo', fondo:'#fef3c7', objeto:'#ef4444' },
+  { nombre:'Cuadrado azul', fondo:'#dcfce7', objeto:'#2563eb' },
+  { nombre:'Estrella verde', fondo:'#e0e7ff', objeto:'#10b981' },
+];
+
+function dibujarEjemplo(c, cfg, tamaño) {
+  c.width = tamaño; c.height = tamaño;
+  const g = c.getContext('2d');
+  g.fillStyle = cfg.fondo;
+  g.fillRect(0,0,tamaño,tamaño);
+  g.fillStyle = cfg.objeto;
+  const cx = tamaño/2, cy = tamaño/2, r = tamaño*0.32;
+  if (cfg.nombre.includes('Círculo')) {
+    g.beginPath(); g.arc(cx,cy,r,0,Math.PI*2); g.fill();
+  } else if (cfg.nombre.includes('Cuadrado')) {
+    g.fillRect(cx-r, cy-r, r*2, r*2);
+  } else {
+    // estrella
+    g.beginPath();
+    for (let i=0;i<10;i++){
+      const ang = (Math.PI/5)*i - Math.PI/2;
+      const rad = i%2 ? r*0.5 : r;
+      const x = cx + Math.cos(ang)*rad;
+      const y = cy + Math.sin(ang)*rad;
+      i?g.lineTo(x,y):g.moveTo(x,y);
+    }
+    g.closePath(); g.fill();
+  }
+}
+
+function cargarEjemplo(cfg) {
+  const tmp = document.createElement('canvas');
+  dibujarEjemplo(tmp, cfg, 512);
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    state.datosOriginales = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    state.nombre = cfg.nombre.toLowerCase().replace(/\s+/g,'-');
+    state.tipoOriginal = 'image/png';
+    state.extensionOriginal = 'png';
+
+    dropzone.classList.add('hidden');
+    canvasWrap.classList.remove('hidden');
+    ['resetBtn','clearBtn','downloadBtn','copyBtn','pngBtn'].forEach(id =>
+      $(id).disabled = false);
+
+    $('imgInfo').textContent = `${img.naturalWidth}×${img.naturalHeight} · EJEMPLO`;
+    $('stDim').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+    if (puedeExportar('image/webp')) $('formatSelect').value = 'image/webp';
+    else $('formatSelect').value = 'image/png';
+
+    aplicarZoom(1);
+    setColor(cfg.fondo);
+    toast('Ejemplo cargado ✔', 'ok');
+  };
+  img.src = tmp.toDataURL('image/png');
+}
+
+function construirEjemplos() {
+  const cont = $('examples');
+  cont.innerHTML = '';
+  ejemplos.forEach(cfg => {
+    const btn = document.createElement('button');
+    btn.className = 'example';
+    btn.type = 'button';
+    btn.title = cfg.nombre;
+    const c = document.createElement('canvas');
+    dibujarEjemplo(c, cfg, 120);
+    btn.appendChild(c);
+    const s = document.createElement('span');
+    s.textContent = cfg.nombre;
+    btn.appendChild(s);
+    btn.addEventListener('click', () => cargarEjemplo(cfg));
+    cont.appendChild(btn);
+  });
+}
+construirEjemplos();
+
+/* ================= ATAJOS DE TECLADO ================= */
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'o') { e.preventDefault(); $('fileInput').click(); }
+  else if (k === 'r') { e.preventDefault(); $('resetBtn').click(); }
+  else if (k === 'e') { e.preventDefault(); toggleEyedrop(); }
+  else if (k === 'p') { e.preventDefault(); $('preview').click(); }
+  else if (k === 'c') { e.preventDefault(); $('comparar').click(); }
+  else if (k === 't') { e.preventDefault(); $('themeBtn').click(); }
+  else if (k === '=' || k === '+') { e.preventDefault(); aplicarZoom(state.zoom*1.2); }
+  else if (k === '-') { e.preventDefault(); aplicarZoom(state.zoom/1.2); }
+  else if (k === '0') { e.preventDefault(); aplicarZoom(1); }
+  else if (k === 's' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    if (!$('downloadBtn').disabled) descargar();
+  }
+});
+
+/* ================= INICIALIZACIÓN ================= */
+(function init() {
+  setColor('#ffffff');
+  const aviso = puedeExportar('image/webp')
+    ? ''
+    : ' (tu navegador no soporta WebP; se usará PNG)';
+  if (aviso) toast('Exportación WebP no disponible' + aviso, 'err');
+})();
+</script>
+</body>
+</html>
