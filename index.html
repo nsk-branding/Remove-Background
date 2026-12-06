@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quitar fondo · Multi-formato (WebP, PNG, JPG, GIF…)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪄</text></svg>">
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#fff; --text:#111827; --muted:#6b7280;
+    --border:#e5e7eb; --accent:#4f46e5; --danger:#ef4444; --ok:#10b981;
+    --shadow:0 6px 24px rgba(0,0,0,.08);
+    --checker-a:#e9edf2; --checker-b:#ffffff;
+  }
+  html[data-theme="dark"]{
+    --bg:#0f1220; --panel:#171a2b; --text:#e5e7eb; --muted:#9aa3b2;
+    --border:#252a40; --accent:#818cf8;
+    --shadow:0 6px 24px rgba(0,0,0,.45);
+    --checker-a:#1f2438; --checker-b:#151a2c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    transition:background .25s,color .25s}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-bottom:1px solid var(--border);
+    background:var(--panel);position:sticky;top:0;z-index:20}
+  header h1{font-size:1.05rem;margin:0}
+  header h1 span{color:var(--accent)}
+  main{display:grid;grid-template-columns:320px 1fr;gap:20px;
+    padding:20px;max-width:1400px;margin:0 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--border);
+    border-radius:14px;padding:18px;box-shadow:var(--shadow);
+    position:sticky;top:80px;align-self:start}
+  .panel h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);margin:18px 0 8px}
+  .panel h2:first-child{margin-top:0}
+  .control{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .control label{font-size:.85rem;display:flex;justify-content:space-between}
+  .control small{color:var(--muted);font-size:.72rem}
+  input[type=range]{-webkit-appearance:none;width:100%;height:6px;
+    border-radius:99px;background:var(--border);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+    width:18px;height:18px;border-radius:50%;background:var(--accent);
+    cursor:pointer;border:2px solid var(--panel)}
+  .color-row{display:flex;gap:8px;align-items:center}
+  .color-swatch{width:38px;height:38px;border-radius:10px;
+    border:2px solid var(--border);cursor:pointer;padding:0;overflow:hidden;flex-shrink:0}
+  .color-swatch input{width:200%;height:200%;border:none;padding:0;margin:-25%;cursor:pointer}
+  .hex-input{flex:1;padding:8px 10px;border:1px solid var(--border);
+    border-radius:8px;background:transparent;color:var(--text);
+    font-family:ui-monospace,monospace;font-size:.85rem}
+  .toggle{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+    margin-bottom:8px;cursor:pointer;user-select:none;font-size:.88rem}
+  .toggle input{display:none}
+  .switch{width:38px;height:22px;border-radius:99px;background:var(--border);
+    position:relative;transition:.2s;flex-shrink:0}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;
+    height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .toggle input:checked + .switch{background:var(--accent)}
+  .toggle input:checked + .switch::after{transform:translateX(16px)}
+  .btn{width:100%;padding:10px 14px;border:none;border-radius:10px;
+    background:var(--accent);color:#fff;font-weight:600;cursor:pointer;
+    font-size:.9rem;transition:.15s;display:flex;align-items:center;
+    justify-content:center;gap:8px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .btn.secondary:hover{background:var(--bg)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .stage{background:var(--panel);border:1px solid var(--border);
+    border-radius:14px;box-shadow:var(--shadow);overflow:hidden;
+    display:flex;flex-direction:column;min-height:60vh}
+  .stage-toolbar{display:flex;gap:8px;align-items:center;padding:10px 14px;
+    border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .stage-toolbar .spacer{flex:1}
+  .chip{padding:5px 10px;border-radius:99px;background:var(--bg);
+    border:1px solid var(--border);font-size:.78rem;color:var(--muted)}
+  .tool{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);
+    background:transparent;cursor:pointer;display:grid;place-items:center;
+    color:var(--text);font-size:1rem;transition:.15s}
+  .tool:hover{background:var(--bg)}
+  .tool.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .canvas-wrap{flex:1;overflow:auto;display:grid;place-items:center;padding:20px;
+    background:repeating-conic-gradient(var(--checker-a) 0% 25%,var(--checker-b) 0% 50%)
+    50% / 20px 20px}
+  canvas{max-width:100%;max-height:70vh;display:block;cursor:crosshair;
+    box-shadow:0 4px 18px rgba(0,0,0,.15);border-radius:4px}
+  canvas.eyedrop{cursor:copy}
+  .dropzone{flex:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:12px;padding:60px 20px;text-align:center;
+    border:2px dashed var(--border);border-radius:14px;margin:20px;
+    cursor:pointer;transition:.2s}
+  .dropzone.over{border-color:var(--accent);background:rgba(79,70,229,.05)}
+  .dropzone .icon{font-size:3rem;opacity:.6}
+  .dropzone h3{margin:0;font-size:1.1rem}
+  .dropzone p{margin:0;color:var(--muted);font-size:.9rem}
+  .dropzone kbd{background:var(--bg);border:1px solid var(--border);
+    border-radius:6px;padding:2px 6px;font-size:.78rem;font-family:ui-monospace,monospace}
+  .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .example{aspect-ratio:1;border-radius:10px;border:2px solid var(--border);
+    cursor:pointer;overflow:hidden;background:var(--bg);position:relative;transition:.15s}
+  .example:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .example canvas{width:100%;height:100%;object-fit:cover;max-height:none;box-shadow:none}
+  .example span{position:absolute;bottom:4px;left:4px;right:4px;text-align:center;
+    font-size:.62rem;color:#fff;background:rgba(0,0,0,.55);padding:2px 4px;
+    border-radius:4px;backdrop-filter:blur(4px)}
+  #toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;
+    gap:8px;z-index:100;pointer-events:none}
+  .toast{background:var(--panel);border:1px solid var(--border);
+    border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;
+    box-shadow:var(--shadow);font-size:.85rem;animation:slideIn .25s ease;min-width:220px}
+  .toast.ok{border-left-color:var(--ok)}
+  .toast.err{border-left-color:var(--danger)}
+  @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+  #loupe{position:fixed;pointer-events:none;z-index:200;display:none;
+    width:120px;height:120px;border-radius:50%;border:3px solid var(--accent);
+    box-shadow:0 4px 16px rgba(0,0,0,.3);background:#000;overflow:hidden}
+  #loupe canvas{width:100%;height:100%;image-rendering:pixelated;
+    box-shadow:none;border-radius:0;max-width:none}
+  #loupe .cross{position:absolute;inset:0;display:grid;place-items:center}
+  #loupe .cross::before,#loupe .cross::after{content:"";position:absolute;background:rgba(255,0,0,.85)}
+  #loupe .cross::before{width:1px;height:100%}
+  #loupe .cross::after{height:1px;width:100%}
+  #loupe .hex{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+    background:rgba(0,0,0,.75);color:#fff;font-size:.65rem;padding:2px 6px;
+    border-radius:4px;font-family:ui-monospace,monospace;white-space:nowrap}
+  .hidden{display:none !important}
+  .status-bar{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--border);
+    font-size:.75rem;color:var(--muted);flex-wrap:wrap}
+  .status-bar strong{color:var(--text);font-weight:600}
+  .select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+    background:transparent;color:var(--text);font-size:.85rem;width:100%}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🪄 Quitar fondo · <span>multi-formato</span></h1>
+  <div style="display:flex;gap:8px">
+    <button class="tool" id="themeBtn" title="Tema (T)">🌙</button>
+  </div>
+</header>
+
+<main>
+  <aside class="panel">
+    <h2>Imagen</h2>
+    <button class="btn" id="pickBtn">📁 Cargar imagen</button>
+    <input type="file" id="fileInput"
+      accept=".webp,.png,.jpg,.jpeg,.gif,.bmp,.avif,.ico,.svg,image/webp,image/png,image/jpeg,image/gif,image/bmp,image/avif,image/svg+xml,image/*"
+      class="hidden">
+    <div class="btn-row">
+      <button class="btn secondary" id="resetBtn" disabled>↺ Reiniciar</button>
+      <button class="btn secondary" id="clearBtn" disabled>✕ Vaciar</button>
+    </div>
+
+    <h2>Opciones</h2>
+    <div class="control">
+      <label>Color de fondo <small id="hexLabel">#ffffff</small></label>
+      <div class="color-row">
+        <label class="color-swatch"><input type="color" id="colorInput" value="#ffffff"></label>
+        <input type="text" class="hex-input" id="hexInput" value="#ffffff" maxlength="7">
+        <button class="tool" id="eyedropBtn" title="Cuentagotas (E)">💧</button>
+      </div>
+    </div>
+    <div class="control">
+      <label>Sensibilidad <small id="sensVal">20%</small></label>
+      <input type="range" id="sens" min="0" max="100" value="20">
+      <small>Cuánta variación del color se elimina</small>
+    </div>
+    <div class="control">
+      <label>Suavizado de bordes <small id="aaVal">1 px</small></label>
+      <input type="range" id="aa" min="0" max="5" value="1">
+    </div>
+    <label class="toggle"><span>Solo fondo exterior</span>
+      <input type="checkbox" id="soloExterior"><span class="switch"></span></label>
+    <label class="toggle"><span>Vista previa (máscara)</span>
+      <input type="checkbox" id="preview"><span class="switch"></span></label>
+    <label class="toggle"><span>Comparar con original</span>
+      <input type="checkbox" id="comparar"><span class="switch"></span></label>
+
+    <h2>Ejemplos</h2>
+    <div class="examples" id="examples"></div>
+
+    <h2>Exportar</h2>
+    <div class="control">
+      <label>Formato de salida</label>
+      <select class="select" id="formatSelect">
+        <option value="image/webp">WebP (recomendado)</option>
+        <option value="image/png">PNG (compatible)</option>
+        <option value="image/jpeg">JPEG (sin transparencia)</option>
+      </select>
+    </div>
+    <button class="btn" id="downloadBtn" disabled>⬇ Descargar</button>
+    <div class="btn-row">
+      <button class="btn secondary" id="copyBtn" disabled>📋 Copiar</button>
+      <button class="btn secondary" id="pngBtn" disabled>PNG rápido</button>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="stage-toolbar">
+      <span class="chip" id="imgInfo">Sin imagen</span>
+      <span class="spacer"></span>
+      <button class="tool" id="zoomOut" title="Alejar (-)">−</button>
+      <span class="chip" id="zoomLabel">100%</span>
+      <button class="tool" id="zoomIn" title="Acercar (+)">+</button>
+      <button class="tool" id="zoomReset" title="Reset (0)">⟲</button>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <div class="icon">🖼️</div>
+      <h3>Arrastra una imagen aquí</h3>
+      <p>o haz clic para seleccionar · o pega con <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+      <p style="margin-top:8px">WebP · PNG · JPG · GIF · BMP · AVIF · SVG</p>
+    </div>
+    <div class="canvas-wrap hidden" id="canvasWrap"><canvas id="canvas"></canvas></div>
+    <div class="status-bar">
+      <span>Dimensiones: <strong id="stDim">—</strong></span>
+      <span>Color: <strong id="stColor">—</strong></span>
+      <span>Eliminados: <strong id="stRemoved">—</strong></span>
+      <span>Zoom: <strong id="stZoom">100%</strong></span>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<div id="loupe"><canvas width="120" height="120"></canvas><div class="cross"></div><div class="hex"></div></div>
+
+<script>
+/* ================= ESTADO ================= */
+const state = {
+  datosOriginales:null, color:'#ffffff', sens:20,
+  soloExterior:false, aa:1, preview:false, comparar:false,
+  zoom:1, eyedrop:false, nombre:'imagen',
+  tipoOriginal:'', extensionOriginal:'',
+};
+
+/* ================= DOM ================= */
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently:true });
+const dropzone = $('dropzone');
+const canvasWrap = $('canvasWrap');
+const loupe = $('loupe');
+const loupeCtx = loupe.querySelector('canvas').getContext('2d');
+const loupeHex = loupe.querySelector('.hex');
+
+/* ================= TOASTS ================= */
+function toast(msg, type='') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(()=>el.style.opacity='0',2400);
+  setTimeout(()=>el.remove(),2800);
+}
+
+/* ================= TEMA ================= */
+const savedTheme = localStorage.getItem('theme') || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+$('themeBtn').textContent = savedTheme==='dark' ? '☀️' : '🌙';
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  $('themeBtn').textContent = next==='dark' ? '☀️' : '🌙';
+  localStorage.setItem('theme', next);
+});
+
+/* ================= CARGA ================= */
+$('pickBtn').addEventListener('click', () => $('fileInput').click());
+dropzone.addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) cargarArchivo(e.target.files[0]);
+});
+
+['dragenter','dragover'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('over'); }));
+['dragleave','drop'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('over'); }));
+dropzone.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if (f) cargarArchivo(f);
+});
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  if (e.target.closest('.dropzone')) return;
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) cargarArchivo(f);
+});
+document.addEventListener('paste', e => {
+  for (const item of e.clipboardData.items) {
+    if (item.type.startsWith('image/')) { cargarArchivo(item.getAsFile()); break; }
+  }
+});
+
+/* ================= FORMATOS SOPORTADOS ================= */
+// Lista de formatos que el navegador puede DECODIFICAR (cargar)
+function formatosEntradaSoportados() {
+  const tipos = ['image/webp','image/png','image/jpeg','image/gif',
+                 'image/bmp','image/avif','image/svg+xml','image/x-icon'];
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  return tipos.filter(t => {
+    try { return canvas.toDataURL(t).startsWith('data:' + t); }
+    catch { return false; }
+  });
+}
+
+// ¿El navegador puede EXPORTAR este formato desde canvas?
+function puedeExportar(tipo) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1;
+  try { return c.toDataURL(tipo).startsWith('data:' + tipo); }
+  catch { return false; }
+}
+
+function extensionDe(tipo) {
+  return ({
+    'image/webp':'webp','image/png':'png','image/jpeg':'jpg',
+    'image/gif':'gif','image/bmp':'bmp','image/avif':'avif',
+    'image/svg+xml':'svg','image/x-icon':'ico',
+  })[tipo] || 'img';
+}
+
+/* ================= CARGAR ARCHIVO ================= */
+function cargarArchivo(archivo) {
+  if (!archivo) return;
+  const esImagen = archivo.type.startsWith('image/') ||
+                   /\.(webp|png|jpe?g|gif|bmp|avif|svg|ico)$/i.test(archivo.name || '');
+  if (!esImagen) { toast('El archivo no es una imagen', 'err'); return; }
+
+  state.tipoOriginal = archivo.type || 'image/' + extensionDe(archivo.type);
+  state.extensionOriginal = (archivo.name?.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
+  state.nombre = archivo.name?.replace(/\.[^.]+$/, '') || 'imagen';
+
+  const url = URL.createObjectURL(archivo);
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    state.datosOriginales = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    dropzone.classList.add('hidden');
+    canvasWrap.classList.remove('hidden');
+    ['resetBtn','clearBtn','downloadBtn','copyBtn','pngBtn'].forEach(id =>
+      $(id).disabled = false);
+
+    const fmt = (state.extensionOriginal || extensionDe(state.tipoOriginal)).toUpperCase();
+    $('imgInfo').textContent = `${img.naturalWidth}×${img.naturalHeight} · ${fmt}`;
+    $('stDim').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+
+    // Sugerir formato de salida según el de entrada
+    const sel = $('formatSelect');
+    if (state.tipoOriginal === 'image/png' && puedeExportar('image/png')) sel.value = 'image/png';
+    else if (puedeExportar('image/webp')) sel.value = 'image/webp';
+    else sel.value = 'image/png';
+
+    aplicarZoom(1);
+    procesar();
+    toast(`Imagen ${fmt} cargada ✔`, 'ok');
+  };
+  img.onerror = () => {
+    toast('Este navegador no puede abrir ese formato (p. ej. HEIC). Prueba WebP/PNG/JPG.', 'err');
+  };
+  img.src = url;
+}
+
+/* ================= COLOR ================= */
+function normalizarHex(v) {
+  v = (v||'').trim(); if (!v.startsWith('#')) v='#'+v;
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : state.color;
+}
+function setColor(hex) {
+  hex = normalizarHex(hex);
+  state.color = hex;
+  $('colorInput').value = hex;
+  $('hexInput').value = hex;
+  $('hexLabel').textContent = hex;
+  $('stColor').textContent = hex;
+  procesar();
+}
+$('colorInput').addEventListener('input', e => setColor(e.target.value));
+$('hexInput').addEventListener('change', e => setColor(e.target.value));
+
+/* ================= SLIDERS / TOGGLES ================= */
+$('sens').addEventListener('input', e => {
+  state.sens = +e.target.value;
+  $('sensVal').textContent = state.sens + '%';
+  procesar();
+});
+$('aa').addEventListener('input', e => {
+  state.aa = +e.target.value;
+  $('aaVal').textContent = state.aa + ' px';
+  procesar();
+});
+$('soloExterior').addEventListener('change', e => { state.soloExterior = e.target.checked; procesar(); });
+$('preview').addEventListener('change', e => { state.preview = e.target.checked; procesar(); });
+$('comparar').addEventListener('change', e => { state.comparar = e.target.checked; procesar(); });
+
+/* ================= CUENTAGOTAS ================= */
+function toggleEyedrop(on) {
+  state.eyedrop = on ?? !state.eyedrop;
+  $('eyedropBtn').classList.toggle('active', state.eyedrop);
+  canvas.classList.toggle('eyedrop', state.eyedrop);
+  if (!state.eyedrop) loupe.style.display = 'none';
+}
+$('eyedropBtn').addEventListener('click', () => toggleEyedrop());
+
+canvas.addEventListener('mousemove', e => {
+  if (!state.eyedrop || !state.datosOriginales) return;
+  const { x, y } = coordCanvas(e);
+  if (x<0||y<0||x>=canvas.width||y>=canvas.height) { loupe.style.display='none'; return; }
+  const d = ctx.getImageData(x, y, 1, 1).data;
+  const hex = rgbHex(d[0], d[1], d[2]);
+  loupe.style.display = 'block';
+  loupe.style.left = (e.clientX + 16) + 'px';
+  loupe.style.top  = (e.clientY - 60) + 'px';
+  loupeCtx.imageSmoothingEnabled = false;
+  loupeCtx.clearRect(0,0,120,120);
+  loupeCtx.drawImage(canvas, Math.max(0,x-6), Math.max(0,y-6), 12, 12, 0, 0, 120, 120);
+  loupeHex.textContent = hex;
+});
+canvas.addEventListener('mouseleave', () => loupe.style.display = 'none');
+canvas.addEventListener('click', e => {
+  if (!state.eyedrop || !state.datosOriginales) return;
+  const { x, y } = coordCanvas(e);
+  if (x<0||y<0||x>=canvas.width||y>=canvas.height) return;
+  const d = ctx.getImageData(x, y, 1, 1).data;
+  setColor(rgbHex(d[0], d[1], d[2]));
+  toggleEyedrop(false);
+  toast('Color: ' + state.color, 'ok');
+});
+function coordCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: Math.floor((e.clientX-r.left)*canvas.width/r.width),
+           y: Math.floor((e.clientY-r.top)*canvas.height/r.height) };
+}
+function rgbHex(r,g,b){ return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+function hexRgb(h){ return { r:parseInt(h.slice(1,3),16), g:parseInt(h.slice(3,5),16), b:parseInt(h.slice(5,7),16) }; }
+
+/* ================= ZOOM ================= */
+function aplicarZoom(z) {
+  state.zoom = Math.max(0.1, Math.min(4, z));
+  canvas.style.width = (canvas.width * state.zoom) + 'px';
+  canvas.style.maxWidth = 'none';
+  $('zoomLabel').textContent = Math.round(state.zoom*100) + '%';
+  $('stZoom').textContent = Math.round(state.zoom*100) + '%';
+}
+$('zoomIn').addEventListener('click', () => aplicarZoom(state.zoom*1.2));
+$('zoomOut').addEventListener('click', () => aplicarZoom(state.zoom/1.2));
+$('zoomReset').addEventListener('click', () => aplicarZoom(1));
+
+/* ================= PROCESAR ================= */
+function procesar() {
+  if (!state.datosOriginales) return;
+  if (state.comparar) {
+    ctx.putImageData(state.datosOriginales, 0, 0);
+    $('stRemoved').textContent = '—';
+    return;
+  }
+  const { width:ancho, height:alto } = canvas;
+  const src = state.datosOriginales.data;
+  const color = hexRgb(state.color);
+  const umbral = state.sens * 4.41;
+  const out = new ImageData(new Uint8ClampedArray(src), ancho, alto);
+  const dst = out.data;
+
+  const candidatos = new Uint8Array(ancho*alto);
+  for (let i=0,p=0; i<src.length; i+=4,p++) {
+    const dr = src[i]-color.r, dg = src[i+1]-color.g, db = src[i+2]-color.b;
+    if (Math.sqrt(dr*dr+dg*dg+db*db) <= umbral) candidatos[p] = 1;
+  }
+
+  let eliminar = candidatos;
+  if (state.soloExterior) {
+    eliminar = new Uint8Array(ancho*alto);
+    const cola = [];
+    const push = (x,y) => {
+      const p = y*ancho+x;
+      if (candidatos[p] && !eliminar[p]) { eliminar[p]=1; cola.push(p); }
+    };
+    for (let x=0;x<ancho;x++){ push(x,0); push(x,alto-1); }
+    for (let y=0;y<alto;y++){ push(0,y); push(ancho-1,y); }
+    while (cola.length) {
+      const p = cola.pop(); const x = p%ancho, y = (p/ancho)|0;
+      if (x>0) push(x-1,y); if (x<ancho-1) push(x+1,y);
+      if (y>0) push(x,y-1); if (y<alto-1) push(x,y+1);
+    }
+  }
+
+  let eliminados = 0;
+  for (let p=0,i=3; p<eliminar.length; p++,i+=4) {
+    if (eliminar[p]) { dst[i]=0; eliminados++; }
+  }
+
+  if (state.aa > 0) {
+    const alpha = new Uint8Array(ancho*alto);
+    for (let p=0,i=3; p<alpha.length; p++,i+=4) alpha[p] = dst[i];
+    const r = state.aa;
+    for (let y=0;y<alto;y++) for (let x=0;x<ancho;x++) {
+      const p = y*ancho+x;
+      if (alpha[p]===0 || alpha[p]===255) continue;
+      let suma=0,n=0;
+      for (let dy=-r;dy<=r;dy++) for (let dx=-r;dx<=r;dx++) {
+        const nx=x+dx, ny=y+dy;
+        if (nx<0||ny<0||nx>=ancho||ny>=alto) continue;
+        suma += alpha[ny*ancho+nx]; n++;
+      }
+      dst[p*4+3] = Math.round(suma/n);
+    }
+  }
+
+  if (state.preview) {
+    for (let p=0,i=0; p<eliminar.length; p++,i+=4) {
+      const v = eliminar[p] ? 0 : 255;
+      dst[i]=dst[i+1]=dst[i+2]=v; dst[i+3]=255;
+    }
+  }
+
+  ctx.putImageData(out, 0, 0);
+  const pct = ((eliminados/eliminar.length)*100).toFixed(1);
+  $('stRemoved').textContent = `${eliminados.toLocaleString()} (${pct}%)`;
+}
+
+/* ================= EXPORTAR (multi-formato) ================= */
+function exportarBlob(tipo, calidad=0.95) {
+  return new Promise(resolve => {
+    // Si el navegador no soporta el tipo, cae a PNG
+    const tipoReal = puedeExportar(tipo) ? tipo : 'image/png';
+    canvas.toBlob(blob => resolve({ blob, tipoReal }), tipoReal, calidad);
+  });
+}
+
+async function descargar() {
+  const tipo = $('formatSelect').value;
+  const { blob, tipoReal } = await exportarBlob(tipo);
+  if (!blob) { toast('No se pudo generar el archivo', 'err'); return; }
+  if (tipoReal !== tipo) toast(`Formato no soportado, usando PNG`, 'err');
+  const ext = extensionDe(tipoReal);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.nombre}-sin-fondo.${ext}`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`Descargado como .${ext} ✔`, 'ok');
+}
+$('downloadBtn').addEventListener('click', descargar);
+
+$('pngBtn').addEventListener('click', async () => {
+  const { blob } = await exportarBlob('image/png');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.nombre}-sin-fondo.png`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Descargado como PNG ✔', 'ok');
+});
+
+$('copyBtn').addEventListener('click', async () => {
